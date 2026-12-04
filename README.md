@@ -1,105 +1,60 @@
-<a id="readme-top"></a>
+# Fair water allocation in rural Nepal: Lagrange-Newton vs simulated annealing
 
-<div align="center">
+A village spring gives a fixed amount of water per day, and 20 households need more than that. How should the water be split so that shortages hurt as little as possible, and vulnerable households are protected? We wrote this as a convex optimisation problem and solved it with two very different methods, a gradient-based Lagrange-Newton solver and simulated annealing, to see how they compare.
 
-# Optimisation and Bio-Inspired Algorithms
+Semester project for CO3 *Optimisation and Bio-Inspired Algorithms* (MSc Applied Computational Life Sciences, ZHAW, spring 2026), by Triantafyllia Giora, Spyridon Margomenos, Nicolas Biner and Robin Giacomelli.
 
-This is the semester project for the course of *CO3: Optimisation and Bio-Inspired Algorithms*, for the Spring 2026 semester of the ZHAW Master in Life Sciences.
+![Optimal allocation per household and SA convergence](figures/allocation_and_convergence.png)
 
+## Problem
 
+- **Decision:** daily water volume x<sub>i</sub> for each of 20 households.
+- **Objective:** minimise the weighted squared shortfall Σ w<sub>i</sub>(d<sub>i</sub> − x<sub>i</sub>)², where d<sub>i</sub> = 225 L/day is demand (Nepal's rural design standard, 45 L per person) and w<sub>i</sub> ∈ [1.0, 1.8] is a vulnerability weight.
+- **Constraints:** the spring yield is used exactly, Σ a<sub>i</sub>x<sub>i</sub> = S = 3,500 L/day, where a<sub>i</sub> ∈ [1.00, 1.25] accounts for pipe losses; and each household gets between the WHO minimum (100 L/day) and its demand.
 
-</div>
+The problem is strictly convex, so it has exactly one optimum, which makes Lagrange-Newton a ground truth for checking simulated annealing.
 
-## Table of Contents
+## Methods
 
-- [Optimisation and Bio-Inspired Algorithms](#optimisation-and-bio-inspired-algorithms)
-	- [Table of Contents](#table-of-contents)
-	- [About](#about)
-	- [Project Structure](#project-structure)
-	- [Getting Started](#getting-started)
-		- [Prerequisites](#prerequisites)
-		- [Installation](#installation)
-	- [Usage](#usage)
-	- [Roadmap](#roadmap)
-		- [Authors](#authors)
-	- [License](#license)
+- **Lagrange-Newton:** `scipy.optimize.minimize(method="trust-constr")` with the analytic gradient. The KKT conditions also give a closed-form "water-filling" solution, x<sub>i</sub> = d<sub>i</sub> − λa<sub>i</sub> / 2w<sub>i</sub>: households that are expensive to serve are cut back more, and vulnerable ones stay closer to demand.
+- **Simulated annealing:** a move that transfers water between two households while keeping the spring balance exact, so every state is feasible and no repair step is needed. Linear cooling, 50,000 iterations.
 
-## About
+## Results
 
-This repository contains the semester project for the ZHAW course of CO3: Optimisation and Bio-Inspired Algorithms.
+| | Lagrange-Newton | Simulated annealing |
+|---|---|---|
+| Objective f* (L²/day²) | 133,446 | 133,475 (+0.02%) |
+| Largest per-household difference | – | 3.15 L/day |
+| Iterations | 35 | 50,000 |
+| Runtime | ~58 ms | ~835 ms |
 
-It tackles the problem of safe drinking water distribution in rural Nepal; how to allocate a limited communal supply once the infrastructure is in place. 
+- Both methods reach the same allocation, as strict convexity predicts. Lagrange-Newton gets there about 14 times faster.
+- The Lagrange multiplier λ* ≈ −170.8 is the **shadow price of water**: one more litre per day from the spring lowers the shortage cost by about 171 units, a direct signal for whether improving the source is worth it.
+- About 400 of the 3,500 L/day are lost in the pipes. Below about 2,784 L/day of supply, the first household hits the WHO minimum.
+- Simulated annealing becomes the better tool once the problem stops being convex, for example with discrete tap placement or non-linear pipe losses.
 
-[Back to top](#readme-top)
+![Allocation under different supply scenarios](figures/scenarios.png)
 
-## Goals
-
-- Formulate the problem and apply two different methods from the course's theory:
-	- Lagrange–Newton
-	- Simulated Annealing
-- Compare the two methods.
-
-[Back to top](#readme-top)
-
-## Project Structure
-
+## Repository
 
 ```text
-Optimisation and Bio-Inspired Algorithms/
-	README.md
-	LICENSE
-	Code/
-		python scripts
-	Presentation/
-		presetation files
-	Problem/
-		problem definition related PDFs
-	Report/
-		Latex files, final PDFs and images
+Code/          Jupyter notebook with both solvers
+Report/Code/   the same solvers as plain Python scripts
+Report/        LaTeX report (CO3_final.pdf), appendix and figures
+Presentation/  final slides
+Problem/       project brief and background papers
+figures/       plots used in this README
 ```
 
-[Back to top](#readme-top)
+## Run it
 
-## Getting Started
-
-### Prerequisites
-
-- Git
-- Python 3.10+
-- Jupyter Notebook
-
-### Installation
-
-```sh
-git clone https://github.com/the-nerd-sloth/co3-semester-project.git
-cd co3-semester-project/Code
+```bash
+git clone https://github.com/triantafylliagiora/water-allocation-optimisation.git
+cd water-allocation-optimisation/Code
+pip install numpy scipy matplotlib jupyter
+jupyter notebook project_script_lagrange.ipynb
 ```
 
-[Back to top](#readme-top)
+The full write-up, with derivations and sensitivity analyses, is in [`Report/CO3_final.pdf`](Report/CO3_final.pdf).
 
-## Usage
-
-- Follow the Installation instructions.
-- Open the `project_script_lagrange.ipynb` in Jupyter.
-- Run it.
-
-[Back to top](#readme-top)
-
-### Authors
-
-- **Triantafyllia Giora**
-	- GitHub: [@triantafylliagiora](https://github.com/triantafylliagiora)
-- **Spyridon Margomenos**
-	- Github: [@the-nerd-sloth](https://github.com/the-nerd-sloth)
-- **Robin Giacomelli**
-	- Github: [@xgunnarx](https://github.com/xgunnarx)
-- **Nicolas Biner**
-	- Github: [@tNico407](https://github.com/Nico407)
-
-[Back to top](#readme-top)
-
-## License
-Distributed under The Unlicense license.
-For more information see `LICENSE`.
-
-[Back to top](#readme-top)
+Forked from [the-nerd-sloth/co3-semester-project](https://github.com/the-nerd-sloth/co3-semester-project). Released under the Unlicense, see `LICENSE`.
